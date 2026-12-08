@@ -1,22 +1,24 @@
-# christmas-tree v17.6 🎄
+# christmas-tree 🎄
 
-一个单文件、零依赖的 3D 粒子圣诞树网页。
+一个单文件、零依赖的 3D 灯光圣诞树网页。
 
 **在线预览：** https://hchristmas0126.github.io/christmas-tree/
 
 ![桌面预览](preview-desktop.png)
 
-## 功能
-- Canvas 粒子圣诞树，自动旋转，可拖拽改变视角
-- 点击 / 触摸撒星光，空格或按钮切换四套灯串配色
-- WebAudio 合成《Jingle Bells》，无需外部音频文件
-- 飘雪、星空、星顶光晕、礼物盒
-- 响应式，适配桌面与手机
+## v18 · 光之树（当前版本）
+- 7400 颗粒子沿螺旋珍珠链排布，分层枝条轮廓，带明暗与体积感
+- 玻璃装饰球：高光、边缘轮廓光、下缘暗反光
+- 顶星带八向光芒与水平镜头光晕
+- 双层雪花视差 + 前景散景光斑 + 胶片颗粒 + 影院暗角
+- 四套配色（金 / 霜 / 绯 / 月），空格键或色点切换
+- WebAudio 氛围低音垫 + 点击落星时随机五声音阶风铃
+- 拖拽旋转视角、滚轮缩放、点击撒星光；响应式适配手机
 
-## 使用
-直接打开 `index.html`，或访问上面的 GitHub Pages 地址。单文件即可运行，无需任何依赖。
+## 旧版本
+- `v17.html` — 粒子圣诞树 v17.6（原版，保留可访问）
 
 ## 目录
-- `index.html` — 主页（Pages 入口）
-- `christmas-tree-v17.6.html` — 同内容原始版本
+- `index.html` — 主页（Pages 入口，v18）
+- `v17.html` / `christmas-tree-v17.6.html` — 旧版页面
 - `preview-desktop.png` / `preview-mobile.png` — 效果预览图
