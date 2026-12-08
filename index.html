@@ -1002,7 +1002,7 @@ function initAudio(){
     o.frequency.value = f;
     o.detune.value = (i-1.5) * 6;
     var g = actx.createGain();
-    g.gain.value = i < 2 ? 0.16 : 0.07;
+    g.gain.value = i < 2 ? 0.09 : 0.04;
     o.connect(g); g.connect(lp);
     o.start();
     droneNodes.push(o);
@@ -1042,9 +1042,68 @@ soundBtn.addEventListener('click', function(){
   soundOn = !soundOn;
   master.gain.cancelScheduledValues(actx.currentTime);
   master.gain.setTargetAtTime(soundOn ? 0.5 : 0, actx.currentTime, 0.35);
+  if(soundOn) startMusic();
   soundBtn.textContent = soundOn ? '声音 · 开' : '声音 · 关';
   soundBtn.classList.toggle('on', soundOn);
 });
+
+
+// ======================= 铃儿响叮当 =======================
+var MEL = [
+  [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],
+  [64,1],[67,1],[60,1],[62,1],[64,3],[0,1],
+  [65,1],[65,1],[65,2],[65,1],[64,1],[64,1],[64,1],
+  [64,1],[62,1],[62,1],[64,1],[62,2],[67,2],[0,1],
+  [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],
+  [64,1],[67,1],[60,1],[62,1],[64,3],[0,1],
+  [65,1],[65,1],[65,2],[65,1],[64,1],[64,1],[64,1],
+  [62,1],[62,1],[64,1],[62,1],[67,3],[0,1]
+];
+var musicGain = null, melTime = 0, melIdx = 0, musicTimer = null;
+
+function bellNote(midi, when, dur){
+  var f = 440 * Math.pow(2, (midi - 69) / 12);
+  var atk = Math.min(0.05, dur * 0.18);
+  var o = actx.createOscillator();
+  o.type = 'sine'; o.frequency.value = f;
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(0.085, when + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur * 1.7);
+  o.connect(g); g.connect(musicGain);
+  o.start(when); o.stop(when + dur * 1.9);
+
+  var o2 = actx.createOscillator();
+  o2.type = 'triangle'; o2.frequency.value = f * 2.005;
+  var g2 = actx.createGain();
+  g2.gain.setValueAtTime(0.0001, when);
+  g2.gain.linearRampToValueAtTime(0.028, when + atk);
+  g2.gain.exponentialRampToValueAtTime(0.0001, when + dur * 1.25);
+  o2.connect(g2); g2.connect(musicGain);
+  o2.start(when); o2.stop(when + dur * 1.5);
+}
+
+function scheduleMusic(){
+  var beat = 0.46;
+  var horizon = actx.currentTime + 1.8;
+  while(melTime < horizon){
+    var n = MEL[melIdx % MEL.length];
+    if(n[0] > 0) bellNote(n[0], melTime, n[1] * beat);
+    melTime += n[1] * beat;
+    melIdx++;
+  }
+  musicTimer = setTimeout(scheduleMusic, 350);
+}
+
+function startMusic(){
+  if(!actx || musicGain) return;
+  musicGain = actx.createGain();
+  musicGain.gain.value = 1;
+  musicGain.connect(master);
+  melTime = actx.currentTime + 0.15;
+  melIdx = 0;
+  scheduleMusic();
+}
 
 var fsBtn = document.getElementById('fsBtn');
 fsBtn.addEventListener('click', function(){
