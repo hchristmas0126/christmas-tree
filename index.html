@@ -116,9 +116,10 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
 </header>
 
 <footer class="hud-bottom">
-  <div class="hint">拖 动 旋 转 · 滚 轮 远 近 · 点 击 落 星</div>
+  <div class="hint">拖 动 旋 转 · 滚 轮 远 近 · 点 击 散 开</div>
   <div class="controls">
     <div class="swatches" id="swatches"></div>
+    <button class="pill" id="scatBtn">散开</button>
     <button class="pill" id="soundBtn">声音 · 关</button>
     <button class="pill" id="fsBtn">全屏</button>
   </div>
@@ -287,6 +288,120 @@ function buildTree(){
       x: Math.cos(ak)*rk, z: Math.sin(ak)*rk, y: tk*TREE_H,
       R: rand(0.024, 0.038), ph: rand(0,6.28), ak: ak, rk: rk, tint: (k%3===0?1:0)
     });
+  }
+}
+
+
+// ======================= 散开 / 合拢 =======================
+var scatMode = 'idle';   // idle | out | in
+var scatCur = 0;         // 0 合拢，1 散开（驱动淡出）
+var rings = [];
+var scatT = 0;
+
+function initMotion(){
+  for(var i=0;i<pts.length;i++){ var p=pts[i]; p.tx=p.x; p.ty=p.y; p.tz=p.z; p.vx=0; p.vy=0; p.vz=0;
+    p.gd = Math.max(0, (1 - p.y/TREE_H))*0.62 + rand(0,0.24); }
+  for(var j=0;j<orn.length;j++){ var o=orn[j]; o.tx=o.x; o.ty=o.y; o.tz=o.z; o.vx=0; o.vy=0; o.vz=0;
+    o.gd = Math.max(0, (1 - o.y/TREE_H))*0.62 + rand(0,0.2); }
+}
+
+function explodeTree(){
+  if(scatMode === 'out') return;
+  scatMode = 'out';
+  scatT = 0;
+  var cyc = TREE_H*0.52;
+  for(var i=0;i<pts.length;i++){
+    var p = pts[i];
+    var dx = p.x, dy = p.y - cyc, dz = p.z;
+    var d = Math.sqrt(dx*dx + dy*dy + dz*dz) || 0.001;
+    var sp = rand(1.05, 2.45);
+    p.vx = dx/d*sp + rand(-0.32,0.32);
+    p.vy = dy/d*sp + rand(-0.2, 0.85);
+    p.vz = dz/d*sp + rand(-0.32,0.32);
+  }
+  for(var k=0;k<orn.length;k++){
+    var o = orn[k];
+    var ox = o.x, oy = o.y - cyc, oz = o.z;
+    var od = Math.sqrt(ox*ox+oy*oy+oz*oz) || 0.001;
+    var os2 = rand(0.9, 2.1);
+    o.vx = ox/od*os2; o.vy = oy/od*os2 + 0.3; o.vz = oz/od*os2;
+  }
+  rings.push({life: 1});
+}
+
+function gatherTree(){
+  if(scatMode === 'in') return;
+  scatMode = 'in';
+  scatT = 0;
+}
+
+function toggleScatter(){
+  if(scatMode === 'out') gatherTree(); else explodeTree();
+}
+
+function updateMotion(dt){
+  if(scatMode === 'idle'){ scatCur = Math.max(0, scatCur - dt*1.6); return; }
+
+  if(scatMode === 'out'){
+    scatCur = Math.min(1, scatCur + dt*2.2);
+    var damp = Math.pow(0.44, dt);
+    var rot = 0.62*dt, cr = Math.cos(rot), sr = Math.sin(rot);
+    for(var i=0;i<pts.length;i++){
+      var p = pts[i];
+      p.vx *= damp; p.vz *= damp; p.vy *= damp;
+      p.vy -= 0.62*dt;
+      p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt;
+      var px2 = p.x*cr - p.z*sr, pz2 = p.x*sr + p.z*cr;
+      p.x = px2; p.z = pz2;
+      if(p.y < -0.55){ p.y = -0.55; p.vy = Math.abs(p.vy)*0.4; }
+    }
+    for(var k=0;k<orn.length;k++){
+      var o = orn[k];
+      o.vx *= damp; o.vz *= damp; o.vy *= damp;
+      o.vy -= 0.62*dt;
+      o.x += o.vx*dt; o.y += o.vy*dt; o.z += o.vz*dt;
+    }
+    return;
+  }
+
+  // 合拢：弹簧 + 轻微涡旋
+  scatT += dt;
+  var K = 5.0, C = 3.3, SW = 1.5;
+  var damp2 = Math.pow(0.6, dt);
+  var swirl = SW * Math.exp(-scatT*1.5);
+  var left = 0;
+  for(var i2=0;i2<pts.length;i2++){
+    var q = pts[i2];
+    if(q.gd > scatT){
+      q.vx *= damp2; q.vy *= damp2; q.vz *= damp2;
+      q.vy -= 0.4*dt;
+      q.x += q.vx*dt; q.y += q.vy*dt; q.z += q.vz*dt;
+      left++; continue;
+    }
+    var ax = (q.tx - q.x)*K - q.vx*C - q.z*swirl;
+    var ay = (q.ty - q.y)*K*1.05 - q.vy*C;
+    var az = (q.tz - q.z)*K - q.vz*C + q.x*swirl;
+    q.vx += ax*dt; q.vy += ay*dt; q.vz += az*dt;
+    var vm = Math.sqrt(q.vx*q.vx+q.vy*q.vy+q.vz*q.vz);
+    if(vm > 3.6){ var f = 3.6/vm; q.vx*=f; q.vy*=f; q.vz*=f; }
+    q.x += q.vx*dt; q.y += q.vy*dt; q.z += q.vz*dt;
+    var ddx = q.tx-q.x, ddy = q.ty-q.y, ddz = q.tz-q.z;
+    if(ddx*ddx+ddy*ddy+ddz*ddz > 0.0009) left++;
+  }
+  for(var k2=0;k2<orn.length;k2++){
+    var o2 = orn[k2];
+    if(o2.gd > scatT){ left++; continue; }
+    var ax2 = (o2.tx - o2.x)*K - o2.vx*C, ay2 = (o2.ty - o2.y)*K - o2.vy*C, az2 = (o2.tz - o2.z)*K - o2.vz*C;
+    o2.vx += ax2*dt; o2.vy += ay2*dt; o2.vz += az2*dt;
+    o2.x += o2.vx*dt; o2.y += o2.vy*dt; o2.z += o2.vz*dt;
+    var ddx2 = o2.tx-o2.x, ddy2 = o2.ty-o2.y, ddz2 = o2.tz-o2.z;
+    if(ddx2*ddx2+ddy2*ddy2+ddz2*ddz2 > 0.0016) left++;
+  }
+  scatCur = Math.max(0, scatCur - dt*1.35);
+  if(!left){
+    for(var i3=0;i3<pts.length;i3++){ var r3=pts[i3]; r3.x=r3.tx; r3.y=r3.ty; r3.z=r3.tz; r3.vx=r3.vy=r3.vz=0; }
+    for(var k3=0;k3<orn.length;k3++){ var r4=orn[k3]; r4.x=r4.tx; r4.y=r4.ty; r4.z=r4.tz; r4.vx=r4.vy=r4.vz=0; }
+    scatMode = 'idle';
   }
 }
 
@@ -691,6 +806,9 @@ function draw(){
   intro = Math.min(1, intro + 0.016);
   var ie = 1 - Math.pow(1 - intro, 3);
 
+  // 散开 / 合拢 物理
+  updateMotion(dt);
+
   // 缓动跟随
   targetYaw += yawVel;
   yaw += (targetYaw - yaw) * 0.075;
@@ -802,8 +920,10 @@ function draw(){
   ctx.translate(CX, BY - coneH*0.42);
   ctx.scale(1, 1.32);
   ctx.translate(-CX, -(BY - coneH*0.42));
+  ctx.globalAlpha = Math.max(0, 1 - scatCur*1.15);
   ctx.fillStyle = cg;
   ctx.fillRect(CX-coneH*0.6, BY-coneH*1.1, coneH*1.2, coneH*1.4);
+  ctx.globalAlpha = 1;
   ctx.restore();
 
   // ---------- 树体 ----------
@@ -822,9 +942,9 @@ function draw(){
 
     var wave = Math.sin(q.ph*1.35 - T*0.9 + q.y*3.6);
     var pulse = 0.5 + 0.5*wave;
-    var a = q.br * (0.30 + 0.70*pulse) * shade * (0.55 + 0.45*Math.min(1, pq.s/maxS)) * 2.5 * ie;
+    var a = q.br * (0.30 + 0.70*pulse) * shade * (0.55 + 0.45*Math.min(1, pq.s/maxS)) * 2.5 * ie * (1 + 0.5*scatCur);
     if(a < 0.02) continue;
-    var rad = q.r * pq.s * S * (1 + 0.05*pulse);
+    var rad = q.r * pq.s * S * (1 + 0.05*pulse) * (1 + 0.22*scatCur);
     if(rad < 0.45) rad = 0.45;
     ctx.globalAlpha = Math.min(0.95, a);
     ctx.drawImage(sprites[q.sp], pq.x - rad, pq.y - rad, rad*2, rad*2);
@@ -855,13 +975,13 @@ function draw(){
     var po = project(o.x, o.y, o.z, cy_,sy_,cp_,sp_);
     if(!po) continue;
     var R = o.R * po.s * S * (1 + 0.012*Math.sin(T*0.9+o.ph));
-    drawOrnament(po.x, po.y, R, th, T, o.ph, ie, o.tint);
+    if(scatCur < 0.98) drawOrnament(po.x, po.y, R, th, T, o.ph, ie*(1 - scatCur), o.tint);
   }
 
   ctx.globalCompositeOperation = 'lighter';
   // ---------- 顶星 ----------
   var pstar = project(0, TREE_H + 0.02, 0, cy_,sy_,cp_,sp_);
-  if(pstar) drawStar(pstar.x, pstar.y, pstar.s*S, T, th, ie);
+  if(pstar && scatCur < 0.98) drawStar(pstar.x, pstar.y, pstar.s*S*(1 + 0.12*Math.sin(T*2.2))*(1 - 0.55*scatCur), T, th, ie*(1 - scatCur));
 
   // ---------- 雪花（前层） ----------
   drawSnow(T, true, ie, cy_, sy_, cp_, sp_);
@@ -895,6 +1015,20 @@ function draw(){
     ctx.fillStyle = sk.c;
     var sz2 = sk.r * (0.5 + sk.life);
     ctx.beginPath(); ctx.arc(sk.x, sk.y, sz2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ---------- 爆散冲击环 ----------
+  ctx.globalCompositeOperation = 'lighter';
+  for(var rg=rings.length-1;rg>=0;rg--){
+    var R2 = rings[rg];
+    R2.life -= dt*1.5;
+    if(R2.life <= 0){ rings.splice(rg,1); continue; }
+    var rr3 = (1 - R2.life) * Math.min(W,H) * 0.62;
+    ctx.globalAlpha = Math.min(1, R2.life*1.6) * 0.5;
+    ctx.strokeStyle = rgba(th.acc, 0.8);
+    ctx.lineWidth = 2.2 * R2.life + 0.6;
+    ctx.beginPath(); ctx.arc(CX, BY - H*0.16, rr3, 0, Math.PI*2); ctx.stroke();
   }
   ctx.globalAlpha = 1;
 
@@ -1071,7 +1205,7 @@ cvs.addEventListener('pointermove', function(e){
 });
 cvs.addEventListener('pointerup', function(e){
   dragging = false;
-  if(moved < 14) burst(e.clientX, e.clientY);
+  if(moved < 14){ burst(e.clientX, e.clientY); toggleScatter(); }
 });
 cvs.addEventListener('wheel', function(e){
   e.preventDefault();
@@ -1163,6 +1297,14 @@ function chime(){
     o.start(t); o.stop(t + 2.2);
   });
 }
+
+var scatBtn = document.getElementById('scatBtn');
+function syncScatBtn(){
+  var open = scatMode === 'out';
+  scatBtn.textContent = open ? '合拢' : '散开';
+  scatBtn.classList.toggle('on', open);
+}
+scatBtn.addEventListener('click', function(){ toggleScatter(); syncScatBtn(); setTimeout(syncScatBtn, 400); });
 
 soundBtn.addEventListener('click', function(){
   initAudio();
@@ -1284,6 +1426,7 @@ function boot(){
   resize();
   buildTree();
   buildStars();
+  initMotion();
   buildSnow();
   buildBokeh();
   buildGifts();
@@ -1294,6 +1437,7 @@ function boot(){
 }
 window.addEventListener('resize', function(){ resize(); });
 boot();
+window.__xmas = { toggle: toggleScatter, mode: function(){ return scatMode; }, cur: function(){ return scatCur; } };
 
 })();
 </script>
