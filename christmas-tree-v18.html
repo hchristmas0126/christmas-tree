@@ -672,12 +672,12 @@ function drawMeteors(dt, T, ie, cy_, sy_){
 
     // 头部光点
     var hr = 2 + m.w*2.4;
-    var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr*3.2);
-    hg.addColorStop(0, 'rgba(255,255,255,'+(a*0.55)+')');
+    var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr*2.4);
+    hg.addColorStop(0, 'rgba(255,255,255,'+(a*0.42)+')');
     hg.addColorStop(0.34, rgba(m.c, a*0.85));
     hg.addColorStop(1, rgba(m.c, 0));
     ctx.fillStyle = hg;
-    ctx.beginPath(); ctx.arc(hx, hy, hr*3.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, hr*2.4, 0, Math.PI*2); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
