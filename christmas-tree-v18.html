@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060a">
 <title>Merry Christmas · 光之树 v18</title>
 <link rel="preconnect" href="https://miaoda.feishu.cn">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+SC:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Great+Vibes&family=Noto+Serif+SC:wght@300;400;600&display=swap">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;background:#04060a;color:#ece6d8;}
@@ -48,7 +48,7 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
 .rule b{display:block;width:5px;height:5px;border:1px solid rgba(255,224,178,.7);transform:rotate(45deg);}
 
 .sub{margin-top:clamp(8px,1.4vh,16px);font-size:clamp(12.5px,1.55vw,15px);letter-spacing:.28em;text-indent:.28em;white-space:nowrap;
-  color:rgba(238,236,226,.82);font-weight:300;text-shadow:0 0 26px rgba(0,0,0,.95);}
+  color:rgba(244,240,230,.9);font-weight:300;text-shadow:0 0 26px rgba(0,0,0,.95);}
 
 /* ===== 底部控制 ===== */
 .hud-bottom{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:0 18px clamp(18px,3.4vh,38px);
@@ -82,6 +82,23 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
 .side.r{right:clamp(12px,2vw,30px);transform:translateY(-50%);}
 @media (max-width:760px){ .side{display:none;} }
 @media (max-width:560px){ .marks{display:none;} }
+
+.count{margin-top:10px;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.3em;
+  color:rgba(226,218,202,.72);display:none;text-shadow:0 2px 14px rgba(0,0,0,.9);}
+
+@media (min-width:900px){
+  .hud-top{top:auto;bottom:clamp(64px,13vh,140px);left:clamp(28px,5vw,86px);right:auto;
+    text-align:left;padding:0;}
+  .kicker{justify-content:flex-start;}
+  .kicker i{width:clamp(18px,2.4vw,34px);}
+  h1{font-family:"Great Vibes",cursive;font-weight:400;font-size:clamp(54px,5.4vw,100px);
+    line-height:1.02;letter-spacing:0;margin-top:2px;
+    filter:drop-shadow(0 8px 30px rgba(0,0,0,.55));}
+  h1 em{font-family:"Great Vibes",cursive;font-style:normal;}
+  .rule{display:none;}
+  .sub{margin-top:2px;font-size:clamp(11px,0.95vw,13px);letter-spacing:.3em;color:rgba(240,236,226,.9);text-shadow:0 2px 16px rgba(0,0,0,.95);}
+  .count{display:block;}
+}
 </style>
 </head>
 <body>
@@ -95,6 +112,7 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
   <h1>Merry <em>Christmas</em></h1>
   <div class="rule"><s></s><b></b><s></s></div>
   <p class="sub">圣诞快乐 · 二〇二六</p>
+  <p class="count" id="count"></p>
 </header>
 
 <footer class="hud-bottom">
@@ -275,9 +293,9 @@ function buildTree(){
 // ======================= 背景星空 =======================
 function buildStars(){
   starsBg.length = 0;
-  var n = 150;
+  var n = 260;
   for(var i=0;i<n;i++){
-    starsBg.push({x:Math.random(), y:Math.random()*0.72, r:rand(0.5,1.9), a:rand(0.15,0.7), ph:rand(0,6.28), sp:rand(0.4,1.4)});
+    starsBg.push({x:Math.random(), y:Math.random()*0.92, r:rand(0.5,1.9), a:rand(0.15,0.7), ph:rand(0,6.28), sp:rand(0.4,1.4)});
   }
 }
 function buildBokeh(){
@@ -316,6 +334,7 @@ function resize(){
 
 // ======================= 渲染 =======================
 var t0 = performance.now();
+var lastT = t0;
 var intro = 0;
 var bloomBusy = false;
 
@@ -580,9 +599,95 @@ function oneString(x0,y0,x1,y1, th, T, ie, off){
   ctx.globalAlpha = 1;
 }
 
+
+// ======================= 彩色流星 =======================
+var meteors = [];
+var lastMeteor = -5, meteorNext = 1.2;
+var MCOL = ['#5fe3ff','#ffb14d','#ff6ec7','#a78bff','#ffffff','#5dffb4','#ff7a4d','#c4a8ff','#ffe066'];
+
+function spawnMeteor(){
+  var dir = Math.random() < 0.5 ? 1 : -1;
+  var ang = 0.34 + Math.random()*0.26;
+  var sp = 260 + Math.random()*480;
+  meteors.push({
+    x: dir > 0 ? rand(-0.12, 0.6)*W : rand(0.4, 1.12)*W,
+    y: rand(-0.05, 0.45)*H,
+    vx: dir*sp*Math.cos(ang), vy: sp*Math.sin(ang),
+    len: 100 + Math.random()*190,
+    w: 0.9 + Math.random()*1.5,
+    c: MCOL[Math.floor(Math.random()*MCOL.length)],
+    life: 0, max: 2.2 + Math.random()*1.4
+  });
+}
+
+function drawMeteors(dt, T, ie, cy_, sy_){
+  if(T - lastMeteor > meteorNext){
+    spawnMeteor();
+    lastMeteor = T;
+    meteorNext = 0.22 + Math.random()*0.62;
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for(var i=meteors.length-1;i>=0;i--){
+    var m = meteors[i];
+    m.x += m.vx*dt; m.y += m.vy*dt; m.life += dt;
+    if(m.life > m.max || m.x < -W*0.3 || m.x > W*1.3 || m.y > H*1.05){
+      meteors.splice(i,1); continue;
+    }
+    var sp2 = Math.sqrt(m.vx*m.vx + m.vy*m.vy) || 1;
+    var ux = m.vx/sp2, uy = m.vy/sp2;
+    var hx = m.x, hy = m.y;
+    var tx = hx - ux*m.len, ty = hy - uy*m.len;
+
+    var fade = Math.min(1, m.life*4) * Math.min(1, (m.max - m.life)*2.2);
+    var a = 0.95 * fade * ie;
+
+    var g = ctx.createLinearGradient(hx, hy, tx, ty);
+    g.addColorStop(0, rgba(m.c, a));
+    g.addColorStop(0.25, rgba(m.c, a*0.6));
+    g.addColorStop(0.68, rgba(m.c, a*0.14));
+    g.addColorStop(1, rgba(m.c, 0));
+
+    var px2 = -uy, py2 = ux;
+    var hw = m.w * 1.15;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(hx + px2*hw, hy + py2*hw);
+    ctx.lineTo(hx - px2*hw, hy - py2*hw);
+    ctx.lineTo(tx - px2*0.3, ty - py2*0.3);
+    ctx.lineTo(tx + px2*0.3, ty + py2*0.3);
+    ctx.closePath();
+    ctx.fill();
+
+    // 外层柔光
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.moveTo(hx + px2*hw*3.4, hy + py2*hw*3.4);
+    ctx.lineTo(hx - px2*hw*3.4, hy - py2*hw*3.4);
+    ctx.lineTo(tx - px2*0.4, ty - py2*0.4);
+    ctx.lineTo(tx + px2*0.4, ty + py2*0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 头部光点
+    var hr = 2 + m.w*2.4;
+    var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr*3.2);
+    hg.addColorStop(0, 'rgba(255,255,255,'+(a*0.55)+')');
+    hg.addColorStop(0.34, rgba(m.c, a*0.85));
+    hg.addColorStop(1, rgba(m.c, 0));
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(hx, hy, hr*3.2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
 function draw(){
   var now = performance.now();
   var T = (now - t0) / 1000;
+  var dt = Math.min(0.05, (now - lastT)/1000);
+  lastT = now;
   intro = Math.min(1, intro + 0.016);
   var ie = 1 - Math.pow(1 - intro, 3);
 
@@ -628,6 +733,18 @@ function draw(){
   spot.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = spot; ctx.fillRect(0,0,W,H);
 
+  // 紫蓝星云
+  var neb1 = ctx.createRadialGradient(W*0.5, H*0.30, 0, W*0.5, H*0.30, Math.max(W,H)*0.55);
+  neb1.addColorStop(0, 'rgba(96,86,190,0.16)');
+  neb1.addColorStop(0.5, 'rgba(58,70,150,0.07)');
+  neb1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb1; ctx.fillRect(0,0,W,H);
+
+  var neb2 = ctx.createRadialGradient(W*0.86, H*0.42, 0, W*0.86, H*0.42, Math.max(W,H)*0.42);
+  neb2.addColorStop(0, 'rgba(40,86,168,0.10)');
+  neb2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb2; ctx.fillRect(0,0,W,H);
+
   // 星点
   for(var i=0;i<starsBg.length;i++){
     var st = starsBg[i];
@@ -639,6 +756,9 @@ function draw(){
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+
+  // 彩色流星
+  drawMeteors(dt, T, ie, cy_, sy_);
 
   // 冰面舞台
   drawFloor(th, T, ie, cy_, sy_, cp_, sp_);
@@ -804,6 +924,15 @@ function draw(){
   scrim.addColorStop(1, 'rgba(3,5,9,0)');
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, W, H*0.34);
+
+  if(W >= 900){
+    var sc2 = ctx.createRadialGradient(W*0.14, H*0.86, 0, W*0.14, H*0.86, W*0.46);
+    sc2.addColorStop(0, 'rgba(3,5,10,0.52)');
+    sc2.addColorStop(0.55, 'rgba(3,5,10,0.22)');
+    sc2.addColorStop(1, 'rgba(3,5,10,0)');
+    ctx.fillStyle = sc2;
+    ctx.fillRect(0, 0, W, H);
+  }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
@@ -1137,6 +1266,17 @@ window.addEventListener('keydown', function(e){
   }
   g.putImageData(img, 0, 0);
   document.getElementById('grain').style.backgroundImage = 'url(' + c.toDataURL() + ')';
+})();
+
+// ======================= 倒计时 =======================
+(function(){
+  var nowD = new Date();
+  var y = nowD.getFullYear();
+  var xmas = new Date(y, 11, 25);
+  if(nowD > xmas) xmas = new Date(y+1, 11, 25);
+  var days = Math.ceil((xmas - nowD) / 86400000);
+  var el = document.getElementById('count');
+  if(el) el.textContent = '12.25 · 还有 ' + days + ' 天';
 })();
 
 // ======================= 启动 =======================
