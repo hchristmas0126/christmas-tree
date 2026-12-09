@@ -74,7 +74,7 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
 
 .pill{appearance:none;cursor:pointer;border-radius:999px;font-family:inherit;
   border:1px solid rgba(255,214,150,.16);background:rgba(255,236,200,.035);backdrop-filter:blur(12px);
-  color:rgba(233,220,196,.82);font-size:clamp(9px,1vw,11px);letter-spacing:.18em;text-indent:.18em;
+  color:rgba(233,220,196,.82);font-size:clamp(9px,1vw,11px);letter-spacing:.18em;text-indent:.18em;white-space:nowrap;
   padding:9px 16px;transition:.32s ease;}
 .pill:hover{color:#fff3d6;border-color:rgba(255,214,150,.42);background:rgba(255,228,180,.09);}
 .pill.on{color:#fff6e0;border-color:rgba(255,214,150,.55);background:rgba(255,222,164,.14);}
@@ -105,6 +105,14 @@ h1 em{font-style:italic;font-weight:300;letter-spacing:.02em;
   .rule{display:none;}
   .sub{margin-top:2px;font-size:clamp(11px,0.95vw,13px);letter-spacing:.3em;color:rgba(240,236,226,.9);text-shadow:0 2px 16px rgba(0,0,0,.95);}
   .count{display:block;}
+}
+
+@media (max-width:560px){
+  .controls{gap:6px;}
+  .swatches{gap:6px;padding:6px 10px;}
+  .dot{width:12px;height:12px;}
+  .pill{padding:7px 11px;font-size:9px;letter-spacing:.10em;text-indent:.10em;}
+  .hint{font-size:8px;}
 }
 </style>
 </head>
@@ -173,6 +181,7 @@ function rgba(c,a){
 
 // ======================= 四套配色 =======================
 var THEMES = [
+  {name:'樱',  a:'#ffd9ec', b:'#ff5aa4', acc:'#fff4fa', star:'#fffafd', glow:'#ff86bd', dot:'linear-gradient(140deg,#ffe6f2,#ff5aa4)'},
   {name:'金',  a:'#ffd79a', b:'#ff9f45', acc:'#8ce8bb', star:'#ffe7bd', glow:'#ffb56b', dot:'linear-gradient(140deg,#ffefd0,#ff9d3d)'},
   {name:'霜',  a:'#dbe9ff', b:'#7fa8ff', acc:'#8deaff', star:'#eef7ff', glow:'#9cc4ff', dot:'linear-gradient(140deg,#ffffff,#7fa8ff)'},
   {name:'绯',  a:'#ffc0ad', b:'#ff6246', acc:'#ffd9a3', star:'#ffe2d2', glow:'#ff8a68', dot:'linear-gradient(140deg,#ffd9cc,#ff5f42)'},
@@ -204,6 +213,7 @@ function buildSprites(th){
     arr.push(makeSprite(mixColorHex(th.a, th.b, i/4), 0.9));
   }
   arr.push(makeSprite(th.acc, 0.8));
+  arr.push(makeSprite('#ffffff', 0.45));
   return arr;
 }
 function mixColorHex(a,b,t){
@@ -269,7 +279,7 @@ function buildTree(){
       sp: Math.random() < 0.055 ? 5 : Math.floor(Math.random()*5),
       ph: Math.random()*Math.PI*2,
       br: big ? rand(0.9, 1.15) : rand(0.22, 0.58),
-      garl: isGarland ? 1 : 0, tw: (Math.random() < 0.004),
+      garl: isGarland ? 1 : 0, tw: (Math.random() < 0.004), halo: Math.random() < 0.22,
       ref: big || Math.random() < 0.18
     });
     made++;
@@ -294,7 +304,7 @@ function buildTree(){
     var rk = cR * rand(0.9, 0.99);
     orn.push({
       x: Math.cos(ak)*rk, z: Math.sin(ak)*rk, y: tk*TREE_H,
-      R: rand(0.024, 0.038), ph: rand(0,6.28), ak: ak, rk: rk, tint: (k%3===0?1:0)
+      R: rand(0.019, 0.031), ph: rand(0,6.28), ak: ak, rk: rk, tint: (k%3===0?1:0)
     });
   }
 }
@@ -425,7 +435,7 @@ function buildStars(){
 }
 function buildBokeh(){
   bokeh.length = 0;
-  for(var i=0;i<16;i++){
+  for(var i=0;i<26;i++){
     bokeh.push({x:Math.random(), y:Math.random(), r:rand(10,44), a:rand(0.015,0.055),
       vx:rand(-0.012,0.012), vy:rand(-0.02,-0.005), ph:rand(0,6.28)});
   }
@@ -433,7 +443,7 @@ function buildBokeh(){
 
 function buildSnow(){
   snow.length = 0;
-  var n = 170;
+  var n = 215;
   for(var i=0;i<n;i++){
     var z = Math.random();
     snow.push({x:Math.random(), y:Math.random(), z:z, r:rand(0.6,2.4)*(0.45+z), vy:rand(0.12,0.42)*(0.4+z*1.6), ph:rand(0,6.28), a:rand(0.14,0.5)*(0.3+z*0.7)});
@@ -450,7 +460,7 @@ function resize(){
   bloomC.width = Math.max(1,Math.round(W/5.2)); bloomC.height = Math.max(1,Math.round(H/5.2));
   miniC.width = Math.max(1,Math.round(W*0.5)); miniC.height = Math.max(1,Math.round(H*0.5));
 
-  var treeScreenH = Math.min(H*0.595, W*1.26);
+  var treeScreenH = Math.min(H*0.615, W*1.24);
   S = treeScreenH / (TREE_H * FOCAL / CAMD);
   CX = W*0.5;
   BY = H*0.875 - CAMY * (FOCAL/CAMD) * S;
@@ -461,7 +471,7 @@ function resize(){
 var t0 = performance.now();
 var lastT = t0;
 var intro = 0;
-var bloomBusy = false;
+var bloomBusy = false, bloomTick = 0;
 
 function project(x,y,z,cy_,sy_,cp_,sp_){
   var x1 = x*cy_ - z*sy_;
@@ -543,10 +553,12 @@ function drawFloor(th, T, ie, cy_,sy_,cp_,sp_){
 var miniTrees = [];
 function buildMinis(){
   miniTrees.length = 0;
-  var defs = [[-1.18,-0.55,0.66,0.85], [1.22,-0.38,0.74,0.9], [-1.95,-1.10,0.46,0.45], [1.92,-1.00,0.44,0.42]];
+  var defs = [[-1.18,-0.55,0.66,0.85], [1.22,-0.38,0.74,0.9], [-1.95,-1.10,0.46,0.45], [1.92,-1.00,0.44,0.42],
+              [-2.95,-1.85,0.30,0.30], [2.90,-1.75,0.33,0.28]];
   for(var d=0; d<defs.length; d++){
     var arr = [];
-    for(var i=0;i<360;i++){
+    var pn = defs[d][3] > 0.5 ? 300 : 130;
+    for(var i=0;i<pn;i++){
       var t = Math.pow(Math.random(), 0.65);
       var rad = BASE_R * Math.pow(1-t, 1.1) * rand(0.72, 1.0);
       var a = Math.random()*Math.PI*2;
@@ -606,7 +618,11 @@ function buildGifts(){
     [-0.44, 0.58, 0.095, 0.155, '#3b1a1c', '#ffcf8d'],
     [0.92, -0.16, 0.080, 0.130, '#1b2a24', '#e6c07a'],
     [-0.94, -0.20, 0.068, 0.120, '#2b1418', '#e8b98a'],
-    [0.06, 0.92, 0.085, 0.135, '#231a2c', '#f6d7a0']
+    [0.06, 0.92, 0.085, 0.135, '#231a2c', '#f6d7a0'],
+    [1.52, 0.16, 0.062, 0.108, '#2c1a26', '#f3c98f'],
+    [-1.46, 0.30, 0.066, 0.112, '#1d2530', '#e8dcc4'],
+    [-0.14, 1.28, 0.058, 0.096, '#301b22', '#ffd7a0'],
+    [1.02, 0.86, 0.050, 0.090, '#211a2e', '#f0cfa4']
   ];
   for(var i=0;i<list.length;i++){
     var L = list[i];
@@ -730,6 +746,16 @@ var meteors = [];
 var lastMeteor = -5, meteorNext = 1.2;
 var MCOL = ['#5fe3ff','#ffb14d','#ff6ec7','#a78bff','#ffffff','#5dffb4','#ff7a4d','#c4a8ff','#ffe066'];
 
+function meteorStorm(n, boost){
+  for(var i=0;i<n;i++){
+    spawnMeteor();
+    var m = meteors[meteors.length-1];
+    if(!m) continue;
+    m.vx *= boost; m.vy *= boost;
+    m.w *= 0.92; m.len *= 1.18; m.max += 1.2;
+  }
+}
+
 function spawnMeteor(){
   var dir = Math.random() < 0.5 ? 1 : -1;
   var ang = 0.34 + Math.random()*0.26;
@@ -750,7 +776,7 @@ function drawMeteors(dt, T, ie, cy_, sy_){
   if(T - lastMeteor > meteorNext){
     spawnMeteor();
     lastMeteor = T;
-    meteorNext = 0.22 + Math.random()*0.62;
+    meteorNext = 0.18 + Math.random()*0.55;
   }
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
@@ -876,6 +902,13 @@ function draw(){
   neb2.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = neb2; ctx.fillRect(0,0,W,H);
 
+  // 底部粉雾
+  var neb3 = ctx.createRadialGradient(W*0.5, H*0.92, 0, W*0.5, H*0.92, Math.max(W,H)*0.46);
+  neb3.addColorStop(0, 'rgba(226,110,166,0.10)');
+  neb3.addColorStop(0.5, 'rgba(150,70,140,0.05)');
+  neb3.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb3; ctx.fillRect(0,0,W,H);
+
   // 星点
   for(var i=0;i<starsBg.length;i++){
     var st = starsBg[i];
@@ -951,7 +984,7 @@ function draw(){
     var nx1 = q.nx*cy_ - q.nz*sy_;
     var nz1 = q.nx*sy_ + q.nz*cy_;
     var ndot = nx1*LX + nz1*LZ + 0.22*LY;
-    var shade = 0.34 + 0.66*Math.max(0, ndot);
+    var shade = 0.26 + 0.78*Math.max(0, ndot);
 
     var wave = Math.sin(q.ph*1.35 - T*0.9 + q.y*3.6);
     var pulse = 0.5 + 0.5*wave;
@@ -962,8 +995,22 @@ function draw(){
     if(a < 0.02) continue;
     var rad = q.r * pq.s * S * (1 + 0.05*pulse) * (1 + 0.22*scatCur);
     if(rad < 0.45) rad = 0.45;
+    if(q.br > 0.66){
+      var hr2 = rad*2.15;
+      ctx.globalAlpha = Math.min(0.16, a*0.14);
+      ctx.drawImage(sprites[q.sp], pq.x - hr2, pq.y - hr2, hr2*2, hr2*2);
+    }
     ctx.globalAlpha = Math.min(0.95, a);
     ctx.drawImage(sprites[q.sp], pq.x - rad, pq.y - rad, rad*2, rad*2);
+
+    // 微小高光核 → 立体粒子感
+    if(q.br > 0.55 && lit > 0.85){
+      var cr2 = rad*0.62;
+      if(cr2 > 0.7){
+        ctx.globalAlpha = Math.min(0.9, a*0.85);
+        ctx.drawImage(sprites[6], pq.x - cr2, pq.y - cr2, cr2*2, cr2*2);
+      }
+    }
 
     if(q.tw && pulse > 0.55){
       var fl = rad * 2.4;
@@ -1004,6 +1051,67 @@ function draw(){
 
   // ---------- 雪花（前层） ----------
   if(sceneIn > 0.55) drawSnow(T, true, ie, cy_, sy_, cp_, sp_);
+
+  
+// ---------- 前景针叶剪影 ----------
+function drawForeground(T){
+  if(sceneIn < 0.55) return;
+  var a = Math.min(1, (sceneIn-0.55)*2.2);
+  if(a <= 0.02) return;
+  var sil = 'rgba(2,4,7,' + (0.78*a) + ')';
+  var sil2 = 'rgba(2,4,7,' + (0.45*a) + ')';
+
+  function conifer(x, y, h, w, rot, alpha){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    for(var tier=0; tier<5; tier++){
+      var k = tier/5;
+      var ty = -h*(0.18 + k*0.82);
+      var tw = w*(0.32 + k*0.30);
+      var th = h*0.34;
+      ctx.fillStyle = sil;
+      ctx.beginPath();
+      ctx.moveTo(0, ty - th*0.72);
+      ctx.lineTo(tw, ty + th*0.30);
+      ctx.lineTo(tw*0.16, ty + th*0.16);
+      ctx.lineTo(tw*0.92, ty + th*0.62);
+      ctx.lineTo(tw*0.10, ty + th*0.5);
+      ctx.lineTo(tw*0.72, ty + th*0.86);
+      ctx.lineTo(-tw*0.72, ty + th*0.86);
+      ctx.lineTo(-tw*0.10, ty + th*0.5);
+      ctx.lineTo(-tw*0.92, ty + th*0.62);
+      ctx.lineTo(-tw*0.16, ty + th*0.16);
+      ctx.lineTo(-tw, ty + th*0.30);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  // 左右下角的大剪影（半出画）
+  conifer(-W*0.03, H*1.02, H*0.92, W*0.30, 0.05, a*0.9);
+  conifer(W*1.02, H*1.06, H*0.86, W*0.26, -0.06, a*0.86);
+  // 更虚的远景剪影
+  conifer(-W*0.10, H*1.05, H*0.62, W*0.22, 0.09, a*0.5);
+  conifer(W*1.10, H*1.08, H*0.58, W*0.20, -0.10, a*0.45);
+  // 角落柔暗
+  var lg = ctx.createRadialGradient(W*0.02, H*0.96, 0, W*0.02, H*0.96, W*0.24);
+  lg.addColorStop(0, 'rgba(2,4,7,' + (0.34*a) + ')');
+  lg.addColorStop(1, 'rgba(2,4,7,0)');
+  ctx.fillStyle = lg; ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(W*0.02, H*0.96, W*0.24, 0, 6.283); ctx.fill();
+  var rg3 = ctx.createRadialGradient(W*0.98, H*0.96, 0, W*0.98, H*0.96, W*0.24);
+  rg3.addColorStop(0, 'rgba(2,4,7,' + (0.32*a) + ')');
+  rg3.addColorStop(1, 'rgba(2,4,7,0)');
+  ctx.fillStyle = rg3;
+  ctx.beginPath(); ctx.arc(W*0.98, H*0.96, W*0.24, 0, 6.283); ctx.fill();
+}
+
+// ---------- 前景针叶剪影 ----------
+  drawForeground(T);
 
   // ---------- 前景散景 ----------
   for(var b=0;b<bokeh.length;b++){
@@ -1059,15 +1167,14 @@ function draw(){
   ctx.globalAlpha = 1;
 
   // ---------- 泛光 ----------
-  if(!bloomBusy){
-    bloomBusy = true;
+  bloomTick = (bloomTick+1) % 3;
+  if(bloomTick === 0){
     bloomX.setTransform(1,0,0,1,0,0);
     bloomX.clearRect(0,0,bloomC.width,bloomC.height);
     bloomX.filter = 'blur(2.2px)';
     bloomX.drawImage(cvs, 0,0, bloomC.width, bloomC.height);
     bloomX.filter = 'none';
   }
-  bloomBusy = !bloomBusy;
 
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.globalCompositeOperation = 'lighter';
@@ -1128,8 +1235,8 @@ function drawOrnament(x, y, R, th, T, ph, ie, tint){
   var g1 = ctx.createRadialGradient(x - R*0.36, y - R*0.44, R*0.02, x + R*0.1, y + R*0.14, R*1.18);
   g1.addColorStop(0.00, 'rgba(255,252,244,0.62)');
   g1.addColorStop(0.18, 'rgba(255,246,232,'+(0.55*flick)+')');
-  g1.addColorStop(0.46, rgba(mixColorHex(tint?th.acc:th.a,'#ffffff',0.25), 0.55));
-  g1.addColorStop(0.80, rgba(tint?mixColorHex(th.acc,th.b,0.5):mixColorHex(th.b,th.a,0.4), 0.82));
+  g1.addColorStop(0.46, rgba(mixColorHex(tint?th.acc:th.b,'#ffffff',0.30), 0.62));
+  g1.addColorStop(0.80, rgba(mixColorHex(th.b,'#5a1230',0.28), 0.86));
   g1.addColorStop(0.96, rgba(th.b, 0.9));
   g1.addColorStop(1.00, 'rgba(8,5,2,0.7)');
   ctx.fillStyle = g1;
@@ -1220,7 +1327,7 @@ function drawStar(x, y, scale, T, th, ie){
 
 
 // ======================= 开场电影 =======================
-var cine = {on:true, t:0, fired:false, exploded:false, gathered:false, lidFx:false};
+var cine = {on:true, t:0, fired:false, exploded:false, gathered:false, lidFx:false, shower:false};
 var burstBoost = 1;
 var reveal = 0;          // 树体点亮 0..1
 var sceneIn = 0;         // 舞台装饰
@@ -1283,7 +1390,9 @@ function endCine(){
   document.body.classList.remove('cine');
   var sh = document.getElementById('skipHint');
   if(sh) sh.style.opacity = 0;
-  spawnDust(120, CX, BY - S*TREE_H*0.5, Math.min(W,H)*0.42, 190);
+  spawnDust(160, CX, BY - S*TREE_H*0.5, Math.min(W,H)*0.46, 230);
+  meteorStorm(17, 1.15);
+  rings.push({life:1});
 }
 
 function skipCine(){
@@ -1364,6 +1473,11 @@ function updateCine(dt, T, cy_,sy_,cp_,sp_){
     burstBoost = 1.6;
     explodeTree();
     rings.push({life:1});
+  }
+  if(t >= 6.80 && !cine.shower){
+    cine.shower = true;
+    meteorStorm(6, 0.95);
+    spawnDust(70, W*0.5, H*0.42, Math.min(W,H)*0.34, 120);
   }
   if(t >= T_GATHER && !cine.gathered){
     cine.gathered = true;
